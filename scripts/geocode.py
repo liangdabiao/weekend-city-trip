@@ -9,11 +9,11 @@ geocode.py — 批量调用高德地理编码 API,为 places.json 中每个地�
   - query 清洗:去 emoji/括号说明再查(提高命中率)
   - QPS 自适应:遇到 CUQPS_HAS_EXCEEDED_THE_LIMIT 自动降速重试
 
-输入:places.json 路径(extract_places.py 生成)
+输入:places.json 路径(runtime agent 抽取地点后生成)
 输出:同名 .geo.json
 
 使用:
-  python geocode.py "D:/fireclaw/杭州7月4-5日调查报告_博查版.places.json" 杭州
+  python geocode.py "D:/fireclaw-travel/杭州7月4-5日调查报告_Anysearch版.places.json" 杭州
 
 环境变量:
   AMAP_KEY=你的高德 Web 服务 Key(必填)

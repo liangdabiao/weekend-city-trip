@@ -18,49 +18,56 @@
 
 ---
 
-## 1. 五步管线(2025-06-30 更新)
+## 1. 四步管线(2026-07-13 更新)
 
 ```
 Markdown 报告(.md)
-    ↓ Step 1: extract_places.py
+    ↓ Step 1: runtime agent 抽取地点  你(agent)读 markdown,逐节识别真实地点,
+    │                                  排除食物名/活动名/描述,写 places.json
 places.json            (含 name/address/type/note,无坐标)
     ↓ Step 2: geocode.py
 places.geo.json        (补全 lat/lng/level,GCJ-02 坐标系)
-    ↓ Step 3: clean_geojson.py  (新增,bocha LLM API 过滤)
-geo.json(已清理)        (移除食物/活动名等非地点,补充已知坐标)
-    ↓ Step 4: inject.py
-{城市}地图_博查版.html   (中心自动计算,统一命名)
-    ↓ Step 5: validate_map.py  (新增,自动验证)
+    ↓ Step 3: inject.py
+{城市}地图_Anysearch版.html   (中心自动计算,统一命名)
+    ↓ Step 4: validate_map.py
 验证通过 ✅             (7 项检查)
 ```
 
-**一键执行**:`bash $SKILL/scripts/build_map.sh 城市 "时间" -m 报告.md`
+**一键执行**:`bash $SKILL/scripts/build_map.sh 城市 "时间" -m 报告.md`(Step 1 由 agent 手动完成,脚本跑 Step 2-4)
 
-### 1.1 Step A:抽取地点
+### 1.1 Step 1: agent 抽取地点(无脚本)
 
-```bash
-SKILL=D:/fireclaw/.claude/skills/weekend-city-trip
-python "$SKILL/scripts/extract_places.py" \
-  "D:/fireclaw/杭州7月4-5日调查报告_博查版.md"
+你(runtime agent)直接读 Markdown 报告,逐节识别真实地点,按 11 类分类,写 `places.json`:
+
+```json
+[
+  {"name": "广州塔", "address": "广州市海珠区阅江西路222号", "type": "5", "note": "夜登最佳,珠江夜游衔接"},
+  {"name": "太古汇", "address": "广州市天河区天河路383号", "type": "L", "note": "喜茶旗舰店"},
+  {"name": "北京路", "address": "广州市越秀区北京路", "type": "F", "note": "美食街"}
+]
 ```
 
-**输出**:`杭州7月4-5日调查报告_博查版.places.json`
+**type 取值**:C/S/M/U/5/H/F/W/L/D/T(见下方 §3 11 类对照)
 
-**期望产出**:30-70 个地点(城市规模相关)。如果 < 10,可能原因:
-- Markdown 报告没用标准 10 节结构(章节标题不含"演唱会/集市/..."等关键词)
-- 内容主要是段落而非表格
+**关键原则**:
+- ✅ 抽真实地点(场馆、商场、街区、景区、地铁站)
+- ❌ 排除食物名(牛肉丸、卤鹅、双皮奶)
+- ❌ 排除活动名(灯光秀、Live、市集主题)
+- ❌ 排除抽象描述("核心景区日均客流")
 
-**修复**:查看脚本中 `SECTION_MAP`,手动加章节关键词;或在 Markdown 中把分散的地点列成表格。
+**期望产出**:30-70 个地点(城市规模相关)。
 
-### 1.2 Step B:服务端地理编码(关键)
+**输出文件**:`{城市}{时间}调查报告_Anysearch版.places.json`
+
+### 1.2 Step 2:服务端地理编码(关键)
 
 ```bash
 python "$SKILL/scripts/geocode.py" \
-  "D:/fireclaw/杭州7月4-5日调查报告_博查版.places.json" \
+  "D:/fireclaw-travel/杭州7月4-5日调查报告_Anysearch版.places.json" \
   杭州
 ```
 
-**输出**:`杭州7月4-5日调查报告_博查版.places.geo.json`
+**输出**:`杭州7月4-5日调查报告_Anysearch版.places.geo.json`
 
 **期望成功率**:**85-95%**。失败的通常是:
 - 演出名称(如"王力宏「最好的地方II」世巡")—— 不是地点
@@ -84,16 +91,16 @@ python "$SKILL/scripts/geocode.py" \
 3. 编辑 `.places.geo.json` 中对应条目,填入 `lat` / `lng`,改 `"geocoded": true`
 4. 重新跑 Step C
 
-### 1.3 Step C:注入到 HTML
+### 1.3 Step 3:注入到 HTML
 
 ```bash
 python "$SKILL/scripts/inject.py" \
-  "D:/fireclaw/杭州7月4-5日调查报告_博查版.places.geo.json" \
-  "D:/fireclaw/杭州7月4-5日地图_博查版.html" \
+  "D:/fireclaw-travel/杭州7月4-5日调查报告_Anysearch版.places.geo.json" \
+  "D:/fireclaw-travel/杭州7月4-5日地图_Anysearch版.html" \
   杭州 "2026/7/4-5"
 ```
 
-**输出**:`杭州7月4-5日地图_博查版.html`(约 30-40KB)
+**输出**:`杭州7月4-5日地图_Anysearch版.html`(约 30-40KB)
 
 **双击 HTML 即可在浏览器打开**(无需 HTTP 服务器)。所有预编码的 marker 立即可见。
 
@@ -102,27 +109,25 @@ python "$SKILL/scripts/inject.py" \
 ## 2. 文件结构一览
 
 ```
-D:/fireclaw/.claude/skills/weekend-city-trip/
+D:/fireclaw-travel/.claude/skills/weekend-city-trip/
 ├── SKILL.md                          # 主文档(Step 10 已写入)
 ├── templates/
 │   └── map_panel.html                # 高德 JS API 2.0 模板
 ├── scripts/
-│   ├── build_map.sh                  # 一键管线(新增,orchestrator)
-│   ├── extract_places.py             # Markdown → places.json
+│   ├── build_map.sh                  # 一键管线(orchestrator,Step 2-4)
 │   ├── geocode.py                    # places.json → places.geo.json
-│   ├── known_coords.json             # 134 条预存坐标(新增)
-│   ├── clean_geojson.py              # LLM 内容过滤(新增)
+│   ├── known_coords.json             # 134 条预存坐标
 │   ├── inject.py                     # geo.json → 最终 HTML
-│   └── validate_map.py               # 地图质量验证(新增)
+│   └── validate_map.py               # 地图质量验证
 └── references/
     └── map_generation.md             # 本文档
 
 调研工作目录(运行时):
-D:/fireclaw/
-├── {城市}{时间}调查报告_博查版.md               # 输入报告
-├── {城市}{时间}调查报告_博查版.places.json      # Step 1 中间产物
-├── {城市}{时间}调查报告_博查版.places.geo.json  # Step 2+3 中间产物
-└── {城市}地图_博查版.html                       # 最终交付(统一命名)
+D:/fireclaw-travel/
+├── {城市}{时间}调查报告_Anysearch版.md               # 输入报告
+├── {城市}{时间}调查报告_Anysearch版.places.json      # Step 1 中间产物
+├── {城市}{时间}调查报告_Anysearch版.places.geo.json  # Step 2+3 中间产物
+└── {城市}地图_Anysearch版.html                       # 最终交付(统一命名)
 ```
 
 ---
@@ -173,7 +178,7 @@ D:/fireclaw/
 
 ### 4.6 坐标保护
 - 无坐标的地点:点击卡片显示 banner 提示,不再触发 `setZoomAndCenter`
-- 顶部标题栏显示进度:`{日期} · {OK}/{TOTAL} 已定位 · 博查调研`
+- 顶部标题栏显示进度:`{日期} · {OK}/{TOTAL} 已定位 · anysearch 调研`
 
 ---
 
@@ -277,7 +282,7 @@ GET https://restapi.amap.com/v3/assistant/coordinate/convert
 **首要检查**:打开 `places.geo.json`,确认 `lat`/`lng` 字段存在且为数字。
 
 ```bash
-python -c "import json; d=json.load(open('杭州7月4-5日调查报告_博查版.places.geo.json',encoding='utf-8')); ok=sum(1 for p in d if p.get('lat') and p.get('lng')); print(f'{ok}/{len(d)} 已编码')"
+python -c "import json; d=json.load(open('杭州7月4-5日调查报告_Anysearch版.places.geo.json',encoding='utf-8')); ok=sum(1 for p in d if p.get('lat') and p.get('lng')); print(f'{ok}/{len(d)} 已编码')"
 ```
 
 **若 0/N 已编码**:Step B 没成功跑,或 Key 类型错误:
@@ -340,7 +345,7 @@ python -c "import json; d=json.load(open('杭州7月4-5日调查报告_博查版
 
 ```
 ✅ 地图已生成:
-- 文件:D:/fireclaw/{城市}{时间}_map.html
+- 文件:D:/fireclaw-travel/{城市}{时间}_map.html
 - 地点:{成功}/{总} 个已编码(如 62/69)
 - 11 类配色 × 分类筛选 × 搜索 × 双向联动
 - 直接双击 HTML 即可在浏览器查看(无需 HTTP 服务)

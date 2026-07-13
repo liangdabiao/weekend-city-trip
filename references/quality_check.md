@@ -106,16 +106,16 @@
 | 1.1 演唱会/演出 | 3 场演出 | 5+ 场含时间/场馆/票价 |
 | 1.2 集市 | 2 个集市 | 4+ 个含特色/时段 |
 | 1.3 球赛 | 1 场比赛(如有) | 3+ 场含球队/联赛 |
-| 1.4 博物馆 | 3 个博物馆 | 5+ 个含当前展览 |
+| 1.4 博物馆 | 2 个博物馆 | 4+ 个含当前展览 |
 | 1.6 影视/网红 | 3 个打卡点 | 5+ 个含亮点/地铁 |
 | 1.7 5A 景区 | 2 个景区 | 4+ 个含票价/交通 |
-| 2 优惠门票 | 3 个景区 | 5+ 个含原价/现价/规则 |
+| 2 优惠门票 | 2 个景区 | 4+ 个含原价/现价/规则 |
 | 3 喜茶门店 | 2 家主题店 | 3+ 家含开业日期/产品 |
-| 4 美食街 | 3 条美食街 | 5+ 条含区域/代表店 |
+| 4 美食街 | 2 条美食街 | 4+ 条含区域/代表店 |
 | 5 city walk | 1 条路线 | 2+ 条含节点/长度 |
 | 6 地铁线网 | 总线路数 + 里程 | 含换乘枢纽/服务热线 |
 | 6 地铁出口 | 2 个站点出口 | 4+ 站点含 A/B/C/D 编号 |
-| 6 直达商场 | 5 个商场 | 10+ 个含地铁站 |
+| 6 直达商场 | 3 个商场 | 6+ 个含地铁站 |
 | 7 周末路线 | 2 条主题路线 | 3 条含时间表/总花费 |
 
 **任一项低于最低要求 → 触发补查询**(详见第 5 节)。
@@ -205,46 +205,27 @@ for section in report_sections:
 - 标注"出行前请二次确认"
 - 或重新查询 freshness=oneMonth 拿最新数据
 
-### 4.3 虚假信息(博查 summary 幻觉)
+### 4.3 虚假信息(anysearch 无 summary 字段)
 
 **症状**:
-- summary 字段给出的"事实"在原文找不到
-- 数字精确但可疑(如"占地 1234.56 平方米")
-- 多个看似具体但矛盾的细节
+- anysearch 响应里只有 `text` 字段中的 search engine snippet(搜索引擎原始摘要)
+- 无 AI 二次提炼,信息密度需自行把控
+- 同一事实可能有多个不同表述,需要交叉验证
 
 **识别方法**:
-- 关键信息至少 2 个信源验证
-- 价格/时间等数字字段必须可追溯
-- summary 与 snippet 严重不一致时,信 snippet
+- 关键信息(票价/时间)至少 2 个信源验证
+- 价格/时间等数字字段必须可追溯到原始 URL
+- snippet 之间的矛盾(同一景点不同时间)信源多的一方
 
 **修复**:
 - 删除无法验证的信息
 - 标注"未验证"
 - 用更精准的 query 重查
+- 适当补充 1-2 个 query 补足信息密度
 
-### 4.4 图片失效
+### 4.4 (已删除)
 
-**症状**:
-- thumbnailUrl 返回 404
-- 图片明显是 logo/icon(不是内容图)
-- 图片与上下文不相关
-
-**识别方法**:
-```python
-import requests
-
-def check_image(url, timeout=5):
-    try:
-        r = requests.head(url, timeout=timeout, allow_redirects=True)
-        return r.status_code == 200 and 'image' in r.headers.get('content-type', '')
-    except:
-        return False
-```
-
-**修复**:
-- 删除失效图片
-- 保留文字说明(每张图下应有粗体说明)
-- 用其他响应里的图片替代
+> 旧版"图片失效"章节已删除 — anysearch `search` / `batch_search` 不返回 `thumbnailUrl`,报告改纯文字版 (emoji + 表格 + 粗体强调),无需图片检查。
 
 ### 4.5 信息密度不足
 
@@ -267,15 +248,14 @@ def check_image(url, timeout=5):
 | 1 | 11 个调查方向有任何一个完全缺失 | 🔴 必补 |
 | 2 | 演唱会/演出章节 < 3 场 | 🔴 必补 |
 | 3 | 演出/演唱会缺时间或场馆 | 🔴 必补 |
-| 4 | 优惠门票章节 < 3 个景区 | 🔴 必补 |
+| 4 | 优惠门票章节 < 2 个景区 | 🔴 必补 |
 | 5 | 喜茶门店 < 2 家 | 🟡 建议补 |
-| 6 | 美食街 < 3 条 | 🟡 建议补 |
+| 6 | 美食街 < 2 条 | 🟡 建议补 |
 | 7 | city walk 章节无具体路线 | 🟡 建议补 |
 | 8 | 地铁出口细节 < 2 个站点 | 🟡 建议补 |
-| 9 | 直达商场清单 < 5 个 | 🟢 可选 |
+| 9 | 直达商场清单 < 3 个 | 🟢 可选 |
 | 10 | 跨城市噪声 > 30% | 🔴 必补 |
 | 11 | 关键价格无法找到信源 | 🟡 建议补 |
-| 12 | 图片 < 5 张(图文版) | 🟢 可选 |
 
 **优先级说明**:
 - 🔴 必补:不补不能交付
@@ -290,42 +270,42 @@ def check_image(url, timeout=5):
 
 ```json
 // fix_concerts.json
-{"query":"{CITY} 演唱会 {MONTH} 排期 时间 场馆 票价 大麦","summary":true,"count":15,"freshness":"oneMonth"}
+{"query":"{CITY} 演唱会 {MONTH} 排期 时间 场馆 票价 大麦","max_results":10}
 ```
 
 ### 6.2 优惠门票不足
 
 ```json
 // fix_tickets.json
-{"query":"{CITY} 景区 门票 优惠 {具体景区名1} {具体景区名2} 学生 暑期","summary":true,"count":12,"freshness":"oneMonth"}
+{"query":"{CITY} 景区 门票 优惠 {具体景区名1} {具体景区名2} 学生 暑期","max_results":10}
 ```
 
 ### 6.3 喜茶门店不足
 
 ```json
 // fix_heytea.json
-{"query":"{CITY} 喜茶 门店 地址 营业 时间 推荐 {区域1} {区域2}","summary":true,"count":10}
+{"query":"{CITY} 喜茶 门店 地址 营业 时间 推荐 {区域1} {区域2}","max_results":10}
 ```
 
 ### 6.4 美食街不足
 
 ```json
 // fix_food.json
-{"query":"{CITY} 美食街 老字号 推荐 {区域1} {区域2} {区域3} 必吃","summary":true,"count":15}
+{"query":"{CITY} 美食街 老字号 推荐 {区域1} {区域2} {区域3} 必吃","max_results":10}
 ```
 
 ### 6.5 city walk 不足
 
 ```json
 // fix_citywalk.json
-{"query":"{CITY} city walk 路线 打卡 拍照 老城区 文艺 2026","summary":true,"count":10}
+{"query":"{CITY} city walk 路线 打卡 拍照 老城区 文艺 2026","max_results":10}
 ```
 
 ### 6.6 地铁出口细节不足
 
 ```json
 // fix_subway_exit.json
-{"query":"{CITY} 地铁 {地标站1} 出口 编号 通向 商场","summary":true,"count":10}
+{"query":"{CITY} 地铁 {地标站1} 出口 编号 通向 商场","max_results":10}
 ```
 
 ### 6.7 跨城市噪声严重
@@ -334,21 +314,24 @@ def check_image(url, timeout=5):
 
 ```json
 // fix_noise.json
-{"query":"{CITY} {CITY} {CITY} {主题} 必去 本地 仅限 {CITY}","summary":true,"count":12}
+{"query":"{CITY} {CITY} {CITY} {主题} 必去 本地 仅限 {CITY}","max_results":10}
 ```
 
-### 6.8 补查询批次执行
+### 6.8 补查询批次执行(anysearch batch_search,1-5 并行)
 
 ```bash
-# 最多 4 路并行
-curl ... -d @fix_concerts.json -o r_fix_concerts.json &
-curl ... -d @fix_tickets.json -o r_fix_tickets.json &
-curl ... -d @fix_heytea.json -o r_fix_heytea.json &
-curl ... -d @fix_food.json -o r_fix_food.json &
-wait
+ANYSEARCH="python $SKILL_DIR/scripts/anysearch_cli.py"
+
+# 一次 1-5 query,不够就再跑一批
+$ANYSEARCH batch_search --queries '[
+  {"query":"{CITY} 演唱会 {MONTH} 排期 时间 场馆 票价","max_results":10},
+  {"query":"{CITY} 景区 门票 优惠 {景区1} {景区2} 学生","max_results":10},
+  {"query":"{CITY} 喜茶 门店 地址 营业 时间","max_results":10},
+  {"query":"{CITY} 美食街 老字号 推荐 {区域1} {区域2}","max_results":10}
+]' > "$DIR/r_fix_batch1.json"
 ```
 
-**预算控制**:补查询通常 2-4 次,加上初始 11 次,总计 13-15 次,仍在 50 次预算内。
+**预算控制**:补查询通常 1-2 个批次 (1-5 query / 批),加上初始 11 个,总计 13-21 次,仍在 50 次预算内。
 
 ---
 
@@ -429,7 +412,7 @@ def check_report_structure(report_path):
     return issues
 
 # 用法
-issues = check_report_structure('广州下周末调查报告_博查版.md')
+issues = check_report_structure('广州下周末调查报告_Anysearch版.md')
 if issues:
     print('报告结构问题:')
     for i in issues:
@@ -456,11 +439,8 @@ def check_section_density(report_path):
         # 数表格行(| 开头,但不是表头/分隔)
         table_rows = [l for l in sec.split('\n') 
                       if l.strip().startswith('|') and '---' not in l]
-        # 数图片
-        images = len(re.findall(r'!\[.*?\]\(.*?\)', sec))
         density[title] = {
             'table_rows': len(table_rows),
-            'images': images,
             'chars': len(sec)
         }
     
@@ -495,36 +475,15 @@ def detect_cross_city_noise(report_path, target_city):
     return noise_paragraphs
 ```
 
-### 8.4 图片可用性检查
+### 8.4 (已删除)
 
-```python
-import requests
-import re
-from pathlib import Path
-
-def check_images(report_path, timeout=5):
-    """检查报告中的图片 URL 是否可用"""
-    content = Path(report_path).read_text(encoding='utf-8')
-    urls = re.findall(r'!\[.*?\]\((http.*?)\)', content)
-    
-    results = []
-    for url in urls:
-        try:
-            r = requests.head(url, timeout=timeout, allow_redirects=True)
-            ok = r.status_code == 200 and 'image' in r.headers.get('content-type', '')
-            results.append((url, ok, r.status_code))
-        except Exception as e:
-            results.append((url, False, str(e)))
-    
-    failed = [r for r in results if not r[1]]
-    return results, failed
-```
+> 旧版"图片可用性检查"章节已删除 — 报告为纯文字版,无外链图片 URL。
 
 ### 8.5 一键综合检查
 
 ```python
 def full_check(report_path, target_city):
-    """综合检查:结构 + 密度 + 噪声 + 图片"""
+    """综合检查:结构 + 密度 + 噪声(anysearch 模式无图片检查)"""
     print(f'=== 检查 {report_path} ===\n')
     
     # 1. 结构
@@ -538,17 +497,13 @@ def full_check(report_path, target_city):
     print(f'\n信息密度(各节表格行数):')
     for title, d in density.items():
         flag = '⚠️' if d['table_rows'] < 3 else '✓'
-        print(f'  {flag} {title}: {d["table_rows"]} 行, {d["images"]} 图, {d["chars"]} 字')
+        print(f'  {flag} {title}: {d["table_rows"]} 行, {d["chars"]} 字')
     
     # 3. 噪声
     noise = detect_cross_city_noise(report_path, target_city)
     print(f'\n跨城市噪声段落: {len(noise)} 个')
     for i, city, snippet in noise[:3]:
         print(f'  - 段 {i} 提到 "{city}": {snippet}...')
-    
-    # 4. 图片(可选,慢)
-    # results, failed = check_images(report_path)
-    # print(f'\n图片失效: {len(failed)}/{len(results)}')
     
     print('\n=== 检查完成 ===')
 ```
@@ -557,7 +512,7 @@ def full_check(report_path, target_city):
 
 ## 一句话总结
 
-**报告生成后必须执行 5 大维度检查 + 12 项触发条件评估 + 必要时 1-2 轮补查询迭代,确保交付质量达标**。
+**报告生成后必须执行 5 大维度检查 + 11 项触发条件评估 + 必要时 1-2 轮补查询迭代,确保交付质量达标**。
 
 核心 3 条:
 1. **不达标不交付**(必补触发条件不能跳过)

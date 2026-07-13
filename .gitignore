@@ -27,3 +27,11 @@ Thumbs.db
 .vscode/
 .idea/
 *.iml
+
+# 生成的报告/地图(anysearch 产出)
+*Anysearch版.md
+*Anysearch版.html
+*.places.json
+*.places.geo.json
+# 调研工作目录(运行时产出)
+anysearch_*/

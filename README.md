@@ -1,7 +1,7 @@
 # Weekend City Trip · 周末城市旅游攻略调研 Skill
 
 > 一个让 AI 帮你 5 分钟深度调研任意中国城市周末玩法的 Claude Code/Codex Skill。
-> 基于**博查 WebSearch API**(博查 API),输出图文并茂、可执行的 Markdown / HTML 攻略。
+> 基于 **anysearch WebSearch API**(JSON-RPC 2.0),输出图文并茂、可执行的 Markdown / HTML 攻略。
 
 ---
 
@@ -49,7 +49,7 @@
 这个 skill 就会自动:
 
 1. 算清楚"下周末"是哪两天
-2. 用**博查 API** 并行发起 10+ 次中文网页搜索
+2. 用 **anysearch API** 并行发起 10+ 次中文网页搜索
 3. 把搜索结果按 10 节标准结构整合成一份**图文并茂的 Markdown 报告**
 4. **自动质量检查** — 不达标会触发补查询重写(最多 2 轮迭代)
 5. (可选)把 Markdown 转成**漂亮的 HTML 单文件**方便分享
@@ -65,8 +65,8 @@
 
 | 痛点 | 手动方式 | 本 Skill |
 |---|---|---|
-| **信息分散** | 小红书、大众点评、马蜂窝、本地宝、官方文旅...要查 N 个平台 | 一句话触发,博查 API 一次性召回主流中文信源 |
-| **时效性差** | 翻到的常常是 2022 年的旧攻略 | 强制 `freshness=oneMonth` / `oneWeek`,优先近期文章 |
+| **信息分散** | 小红书、大众点评、马蜂窝、本地宝、官方文旅...要查 N 个平台 | 一句话触发,anysearch API 一次性召回主流中文信源 |
+| **时效性差** | 翻到的常常是 2022 年的旧攻略 | query 关键词强制带 `2026年7月` / `本周末` / `暑期`,优先近期文章 |
 | **缺关键信息** | 演唱会没写票价、地铁没写出口、景区没写优惠 | 11 个方向标准化覆盖,缺啥会自动补查 |
 | **结构混乱** | 自己整理笔记东一榔头西一棒槌 | 10 节固定结构,从"一图速览"到"周末组合路线"全覆盖 |
 | **可信度低** | AI 一把梭常常幻觉编造 | 强制 ≥ 2 个信源验证 + 显式标注信源 + 出行前二次确认提示 |
@@ -133,7 +133,7 @@
 Claude 会自动触发这个 skill,生成:
 
 ```
-D:/fireclaw/广州下周末调查报告_博查版.md
+D:/fireclaw-travel/广州下周末调查报告_Anysearch版.md
 ```
 
 ### 进阶用法(HTML 输出)
@@ -166,8 +166,8 @@ D:/fireclaw/广州下周末调查报告_博查版.md
 调研杭州 7 月 4-5 日,把所有地点标在地图上
 ```
 
-会触发 Step 10 三步流程(extract_places → geocode → inject),输出:
-- `{城市}{时间}_map.html`(30-40KB,双击即可打开)
+会触发 Step 10 四步流程(agent 抽取地点 → geocode → inject → validate),输出:
+- `{城市}{时间}地图_Anysearch版.html`(30-40KB,双击即可打开)
 - 11 类水滴形彩色标记 + 分类筛选 + 搜索 + 双向联动
 - **不依赖 http 服务器**,坐标预编码,可离线分享
 
@@ -192,29 +192,28 @@ skill 会:
 
 - 文件大小:20-30 KB(MD)/ 30-40 KB(HTML)
 - 行数:450-550 行
-- 图片数:8-12 张代表图
 - 信源数:30-50 个权威网站引用
 
 **信源优先级**:腾讯新闻、网易、人民网、官方文旅局、本地宝、行业垂直媒体(如大麦、猫眼)、小红书高赞笔记。
 
-**报告特点**:
+**报告特点**(anysearch 无 thumbnailUrl,纯文字版):
 
 1. **一图速览** — 10 秒拿到核心情报表格
 2. **时间地点完整** — 演出有日期、场馆、票价;景点有票价、地铁
-3. **图文并茂** — 每节 1-2 张代表图,图下粗体说明(防图失效)
+3. **emoji + 表格 + 粗体强调** — 替代图片,信息密度更高
 4. **三条周末路线** — 文艺 / 情侣 / 家庭三种主题,带时间表
 5. **二次确认声明** — 票价 / 演出嘉宾可能变动,标注"出行前请二次确认"
-6. **API 调用透明** — 列出每次调用的 query、freshness、返回条数
+6. **API 调用透明** — 列出每次调用的 query、返回条数
 
 ---
 
 ## 前置准备
 
-### 1. 博查 API Key(调研报告必需)
+### 1. anysearch API Key(调研报告必需,可选 anonymous)
 
-去 [博查官网](https://open.bochaai.com/) 注册,获取 API Key(格式 `sk-xxx`)。
+去 [anysearch 官网](https://anysearch.com/console/api-keys) 注册,获取 API Key(格式 `as_sk-xxx`)。
 
-**新用户通常有免费额度**,足够跑 3-5 次完整调研。每次调研消耗约 11-15 次调用。
+**anonymous 模式也可用**,但 QPS 较低;有 Key 则额度更高。
 
 ### 2. 高德 API Key(地图生成必需,纯调研报告可跳过)
 
@@ -234,12 +233,7 @@ skill 会:
   ```
 - **不装也能用**:脚本会自动降级到内置极简转换器,基础表格/代码块/列表都支持
 
-### 4. curl(已预装)
-
-- Windows 10/11、macOS、Linux 都已预装
-- 调用博查 API 用 curl,无需额外装 HTTP 客户端
-
-### 5. Claude Code/Codex
+### 4. Claude Code/Codex
 
 - 已安装 Claude Code/Codex CLI
 - 把本 skill 放到 `.claude/skills/weekend-city-trip/`(参见[安装](#安装))
@@ -276,8 +270,8 @@ git clone <your-repo-url> .claude/skills/weekend-city-trip
 ### 验证 API Key 是否生效
 
 ```bash
-# 验证博查
-echo $BOCHA_API_KEY  # 应输出 sk-xxx
+# 验证 anysearch
+echo $ANYSEARCH_API_KEY  # 应输出 as_sk-xxx(无 key 也可走 anonymous)
 
 # 验证高德(可选,仅地图生成需要)
 echo $AMAP_KEY $AMAP_JS_KEY $AMAP_SECURITY
@@ -291,32 +285,26 @@ echo $AMAP_KEY $AMAP_JS_KEY $AMAP_SECURITY
 
 本 skill 涉及**两个服务的 API Key**,均需用户自行申请,**skill 不内置任何 Key**。
 
-### 1. 博查 API Key(调研报告必需)
+### 1. anysearch API Key(调研报告所需,可选 anonymous)
 
 | 项 | 值 |
 |---|---|
-| 申请地址 | https://open.bochaai.com/ |
-| 环境变量 | `BOCHA_API_KEY` |
-| 格式 | `sk-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` |
-| 免费额度 | 新用户通常有,够跑 3-5 次完整调研 |
+| 申请地址 | https://anysearch.com/console/api-keys |
+| 环境变量 | `ANYSEARCH_API_KEY` |
+| 格式 | `as_sk-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` |
+| 免费额度 | anonymous 也可用(低 QPS),配 Key 升级额度 |
 
-**配置方式**:
+**配置方式**(写入 skill 目录下的 `.env` 也可):
 
 ```bash
 # bash / git-bash(推荐持久化到 ~/.bashrc)
-export BOCHA_API_KEY="sk-xxx"
+export ANYSEARCH_API_KEY="as_sk-xxx"
 
 # Windows PowerShell
-$env:BOCHA_API_KEY="sk-xxx"
-
-# 临时(单次命令)
-BOCHA_API_KEY=sk-xxx curl ...
+$env:ANYSEARCH_API_KEY="as_sk-xxx"
 ```
 
-**或直接告诉 Claude**:
-```
-调研广州下周末,API key 是 sk-xxx
-```
+**配额耗尽自动续 Key**:响应 `auto_registered` 字段会自动签发新 Key,agent 会征求用户同意后存盘。
 
 ### 2. 高德 API Key(地图生成必需)
 
@@ -352,7 +340,7 @@ $env:AMAP_KEY="..."
 
 | 脚本 | 缺失 Key | 行为 |
 |---|---|---|
-| Step 5 调研 | `BOCHA_API_KEY` | curl 返回 401 |
+| Step 5 调研 | `ANYSEARCH_API_KEY` | 自动降级 anonymous(低 QPS) |
 | Step 10 `geocode.py` | `AMAP_KEY` | 打印帮助信息 + 退出码 2 |
 | Step 10 `inject.py` | `AMAP_JS_KEY` 或 `AMAP_SECURITY` | 打印帮助信息 + 退出码 2 |
 
@@ -368,7 +356,7 @@ skill 内部执行流程,公开透明,方便排查问题。
 
 算清楚"本周末/下周末/未来一个月"对应的具体日期。
 
-**关键洞察**:新闻文章发布时间 ≠ 活动举办时间。一篇 6/26 发布的文章可能在介绍 7/4 的活动,所以 freshness 必须用 `oneMonth` 拿"近期发布 + 介绍未来活动"的文章。
+**关键洞察**:新闻文章发布时间 ≠ 活动举办时间。一篇 6/26 发布的文章可能在介绍 7/4 的活动,所以 query 必须带 `2026年7月` / `近期` / `本周末` 等时效关键词。
 
 ### Step 2:用户确认
 
@@ -377,48 +365,43 @@ skill 内部执行流程,公开透明,方便排查问题。
 ### Step 3:建任务 + 工作目录
 
 ```
-D:/fireclaw/bocha_{城市拼音}/
+D:/fireclaw-travel/anysearch_{城市拼音}/
 ```
 
 创建 6 个 TodoTask,跟踪进度。
 
 ### Step 4:写 query JSON 文件
 
-为每个调查方向写 query body,**必须用 heredoc + `-d @file.json`**(Windows curl 坑,详见 [pitfalls.md](references/pitfalls.md))。
+为每个调查方向写 query body。anysearch 无 freshness 字段,改用 query 关键词隐式表达时效。
 
 ```bash
-cat > D:/fireclaw/bocha_guangzhou/q1a.json << 'EOF'
-{"query":"广州 周末活动 展览 演出 市集 演唱会 2026年7月","summary":true,"count":12,"freshness":"oneMonth"}
-EOF
+# 通过 anysearch CLI batch_search 调用,详见 references/query_templates.md
 ```
 
-### Step 5:4 路并行批次执行
+### Step 5:3 路并行批次执行
 
-**严格 4 路并行**(5 个开始触发 429):
+**anysearch batch_search 1-5 并行**,11 次调用拆成 **5+4+2** 三个批次:
 
 ```bash
-curl -s -X POST "$API" -H "Authorization: Bearer $API_KEY" \
-  -H "Content-Type: application/json" -d @"$DIR/q1a.json" -o "$DIR/r_q1a.json" &
-curl ... -d @"$DIR/q2a.json" -o "$DIR/r_q2a.json" &
-curl ... -d @"$DIR/q3a.json" -o "$DIR/r_q3a.json" &
-curl ... -d @"$DIR/q4.json" -o "$DIR/r_q4.json" &
-wait
+python $SKILL_DIR/scripts/anysearch_cli.py batch_search --queries '[
+  {"query":"广州 周末活动 展览 演出 市集 演唱会 2026年7月","max_results":10},
+  {"query":"小红书 广州 拍照 网红 打卡 同城活动 暑期","max_results":10},
+  ...
+]' > "$DIR/r_batch1.json"
 ```
-
-11 次调用拆成 **4+4+3** 三个批次。
 
 ### Step 6:解析响应
 
-用 Python 单行脚本提取 `name / siteName / datePublished / summary / thumbnailUrl` 字段。
+anysearch 是 JSON-RPC 2.0,响应在 `result.content[].text`,按 `--- 标题:` 切分多条结果。
 
-**字段优先级**:`summary`(AI 摘要,核心) > `snippet` > `name`(标题)。
+**字段**:标题 / URL / 摘要(纯文本 snippet,无 AI 摘要,无 thumbnailUrl)。
 
-### Step 7:整合图文报告(初稿)
+### Step 7:整合纯文字报告(初稿)
 
 按 10 节标准结构整合,输出到:
 
 ```
-D:/fireclaw/{城市}{时间}调查报告_博查版.md
+D:/fireclaw-travel/{城市}{时间}调查报告_Anysearch版.md
 ```
 
 **注意**:这只是初稿,**不等于任务完成**。必须经过 Step 8 质量检查才能交付。
@@ -463,7 +446,7 @@ D:/fireclaw/{城市}{时间}调查报告_博查版.md
 #### 8.4 迭代控制
 
 - 最多 2 轮补查询(防止无限循环)
-- 总 API 调用 ≤ 15 次(初始 11 + 补救 4),仍在 50 次预算内
+- 总 API 调用 ≤ 15 次(初始 11 + 补救 4)
 - 第 3 轮仍不达标 → 标注"信息有限"交付
 
 ### Step 9:HTML 输出(可选)
@@ -474,7 +457,7 @@ D:/fireclaw/{城市}{时间}调查报告_博查版.md
 
 ```bash
 python .claude/skills/weekend-city-trip/scripts/md_to_html.py \
-  "D:/fireclaw/{城市}{时间}调查报告_博查版.md"
+  "D:/fireclaw-travel/{城市}{时间}调查报告_Anysearch版.md"
 ```
 
 HTML 特性:
@@ -482,7 +465,6 @@ HTML 特性:
 - 内嵌 CSS(单文件可分享,无外部依赖)
 - 中文字体优化(苹方/微软雅黑/思源黑体 fallback)
 - 响应式布局(手机/平板/桌面自适应)
-- 图片 lazy loading
 - 打印友好(`@media print` 样式,可直接打印为 PDF)
 
 ### Step 10:HTML 地图面板生成(可选)
@@ -493,27 +475,31 @@ HTML 特性:
 - Step 8 已通过
 - 用户已配置高德 Key(见 [API Key 配置](#api-key-配置必读))
 
-**三步生成**(纯 Python,服务端预编码坐标):
+**四步生成**(agent 抽取 + Python 服务端预编码坐标):
 
 ```bash
 SKILL=.claude/skills/weekend-city-trip
-REPORT="D:/fireclaw/{城市}{时间}调查报告_博查版.md"
+REPORT="D:/fireclaw-travel/{城市}{时间}调查报告_Anysearch版.md"
 
-# Step A: 抽取地点(Markdown 章节 + 表格 → places.json)
-python "$SKILL/scripts/extract_places.py" "$REPORT"
+# Step 1: agent 抽取地点(你 runtime agent 读 markdown,识别真实地点,写 places.json)
+#         → 不调用任何外部 LLM API
 
-# Step B: 服务端地理编码(需要 AMAP_KEY)
+# Step 2: 服务端地理编码(需要 AMAP_KEY)
 python "$SKILL/scripts/geocode.py" \
-  "D:/fireclaw/{城市}{时间}调查报告_博查版.places.json" {城市}
+  "D:/fireclaw-travel/{城市}{时间}调查报告_Anysearch版.places.json" {城市}
 
-# Step C: 注入模板生成最终 HTML(需要 AMAP_JS_KEY + AMAP_SECURITY)
+# Step 3: 注入模板生成最终 HTML(需要 AMAP_JS_KEY + AMAP_SECURITY)
 python "$SKILL/scripts/inject.py" \
-  "D:/fireclaw/{城市}{时间}调查报告_博查版.places.geo.json" \
-  "D:/fireclaw/{城市}{时间}_map.html" \
+  "D:/fireclaw-travel/{城市}{时间}调查报告_Anysearch版.places.geo.json" \
+  "D:/fireclaw-travel/{城市}{时间}地图_Anysearch版.html" \
   {城市} "{时间范围如 2026/7/4-5}"
+
+# Step 4: 自动质量验证
+python "$SKILL/scripts/validate_map.py" \
+  "D:/fireclaw-travel/{城市}{时间}地图_Anysearch版.html"
 ```
 
-**输出**:双击 `{城市}{时间}_map.html` 即可打开,**坐标已预编码,无需 http 服务器**。
+**输出**:双击 `{城市}{时间}地图_Anysearch版.html` 即可打开,**坐标已预编码,无需 http 服务器**。
 
 **地图特性**:
 - 11 类水滴形标记(演唱会/球赛/集市/博物馆/5A/喜茶/美食街/City Walk/购物中心/地铁站/优惠门票)
@@ -538,16 +524,18 @@ weekend-city-trip/
 ├── references/
 │   ├── query_templates.md            # 11 个方向的 query body 模板
 │   ├── report_template.md            # 10 节报告标准结构模板
-│   ├── pitfalls.md                   # 12 个踩坑清单 + 决策树
+│   ├── anysearch_notes.md            # anysearch 踩坑清单 + 决策树
 │   ├── quality_check.md              # 质量检查 + 补查询迭代规则
 │   └── map_generation.md             # 地图生成工作流(Step 10 详解)
 ├── templates/
 │   └── map_panel.html                # 高德 JS API 2.0 地图模板(占位符)
 └── scripts/
     ├── md_to_html.py                 # Markdown → HTML 转换器(Step 9)
-    ├── extract_places.py             # Markdown → places.json(Step 10-A)
     ├── geocode.py                    # places.json → places.geo.json(Step 10-B)
-    └── inject.py                     # geo.json → 最终 HTML(Step 10-C)
+    ├── inject.py                     # geo.json → 最终 HTML(Step 10-C)
+    ├── validate_map.py               # 地图质量验证(Step 10-D)
+    ├── known_coords.json             # 预存坐标库
+    └── build_map.sh                  # 一键管线 orchestrator
 ```
 
 ### 各文件作用
@@ -556,15 +544,15 @@ weekend-city-trip/
 |---|---|---|
 | `SKILL.md` | 主流程入口 | 10 步法、API 用法速查、踩坑 Top 8 |
 | `references/query_templates.md` | 设计 query 时 | 11 个方向的 query body 模板,带 {CITY}/{MONTH} 占位符 |
-| `references/report_template.md` | 整合报告时 | 10 节结构示例、图片嵌入格式、Python 提取脚本 |
-| `references/pitfalls.md` | 遇到异常时 | 12 个踩坑详解 + 决策树 + 状态码表 |
+| `references/report_template.md` | 整合报告时 | 10 节结构示例、Python 提取脚本 |
+| `references/anysearch_notes.md` | 遇到异常时 | 踩坑详解 + 决策树 + 状态码表 |
 | `references/quality_check.md` | 报告写完后 | 5 维度检查 + 12 个触发条件 + 8 个补查询模板 |
-| `references/map_generation.md` | 生成地图时 | 三步工作流详解、Key 配置、11 类配色、常见错误排查 |
+| `references/map_generation.md` | 生成地图时 | 四步工作流详解、Key 配置、11 类配色、常见错误排查 |
 | `templates/map_panel.html` | 生成地图时 | 高德 JS API 2.0 模板,含 `{{AMAP_JS_KEY}}` / `{{AMAP_SECURITY}}` 占位符 |
 | `scripts/md_to_html.py` | 用户要 HTML 报告时 | 三档优先级转换 + 内嵌 CSS |
-| `scripts/extract_places.py` | 地图 Step A | 扫描 Markdown 章节 + 表格,输出 places.json |
-| `scripts/geocode.py` | 地图 Step B | 调高德 Web 服务 REST,补 lat/lng,需要 `AMAP_KEY` |
-| `scripts/inject.py` | 地图 Step C | 替换模板占位符,输出最终 HTML,需要 `AMAP_JS_KEY` + `AMAP_SECURITY` |
+| `scripts/geocode.py` | 地图 Step 2 | 调高德 Web 服务 REST,补 lat/lng,需要 `AMAP_KEY` |
+| `scripts/inject.py` | 地图 Step 3 | 替换模板占位符,输出最终 HTML,需要 `AMAP_JS_KEY` + `AMAP_SECURITY` |
+| `scripts/validate_map.py` | 地图 Step 4 | 7 项自动质量检查 |
 
 ---
 
@@ -572,11 +560,11 @@ weekend-city-trip/
 
 ### 1. 跨城市标准化
 
-不同城市的博查索引覆盖存在差异(广州 include 过滤失效、上海召回偏低、北京喜茶主题店类型不同...)。skill 用**城市前缀 + 多区域关键词**应对,不依赖脆弱的 include 过滤。
+不同城市的搜索召回存在差异。skill 用**城市前缀 + 多区域关键词**应对召回波动。
 
 ### 2. 时效性保障
 
-- 强制 `freshness=oneMonth` / `oneWeek` 拿近期文章
+- query 关键词强制带 `2026年7月` / `本周末` / `暑期`
 - 但**理解"发布时间 ≠ 举办时间"**,允许旧文章介绍未来活动
 - 报告末尾标注"出行前请二次确认"
 
@@ -588,9 +576,9 @@ weekend-city-trip/
 
 ### 4. 反幻觉
 
-- 不编造未在 summary / snippet 中出现的信息
+- 不编造未在 snippet 中出现的信息
 - 单源可疑数据标注或删除
-- 图片 URL 检测失效,失效则替换为文字说明
+- runtime agent 全程主导判断与生成(不调任何外部 LLM API)
 
 ### 5. 质量保障闭环
 
@@ -599,31 +587,27 @@ weekend-city-trip/
 ### 6. 失败优雅降级
 
 - markdown 库没装 → markdown2 → 兜底内置转换器
-- include 过滤失效 → 改用 query 前缀
-- freshness 太严召回少 → 降级到 noLimit
-- summary 字段空 → snippet / name 兜底
-- 图片 URL 相对路径 → 自动补 `https:`
+- anysearch 配额耗尽 → 自动续 key(征用户同意后存盘)
+- 无 API key → anonymous 模式(低 QPS)
 
 ---
 
 ## 常见问题
 
-### Q1:一定要博查 API 吗?可以用 Google/Bing 吗?
+### Q1:一定要 anysearch API 吗?可以用 Google/Bing 吗?
 
-**目前仅支持博查**。原因:
-- 博查对中文索引覆盖最佳
-- summary 字段(AI 摘要)极大减少 token 消耗
-- freshness + include 参数适合旅游场景
-
-后续可能扩展 Exa / Tavily 等中文友好搜索 API。
+**目前仅支持 anysearch**。原因:
+- anysearch 对中文索引覆盖良好
+- JSON-RPC 2.0 接口稳定,支持 batch_search 并行
+- anonymous 模式可用,配 Key 升级额度
 
 ### Q2:支持海外城市吗?
 
-**不支持**。博查以中文索引为主,海外城市召回极低。海外场景请用其他通用 web search skill。
+anysearch 以中文索引为主,海外城市召回偏低。海外场景建议用其他通用 web search skill。
 
 ### Q3:每次调研消耗多少 API 额度?
 
-**11-15 次调用**(初始 11 + 补救 4)。博查新用户通常有免费额度,够跑 3-5 次。
+**11-15 次 query 调用**(初始 11 + 补救 4),按 5+4+2 三批次发起。anonymous 模式 QPS 较低,建议配 Key。
 
 ### Q4:生成的报告可以商用吗?
 
@@ -642,9 +626,9 @@ weekend-city-trip/
 
 平衡信息密度与执行效率。同类方向(如演唱会 + 集市 + 球赛)合并到一个任务,既避免任务碎片化,又保持清晰度。
 
-### Q7:为什么严格 4 路并行,不是 8 路?
+### Q7:为什么 batch_search 拆 5+4+2 三批?
 
-实测 5 个并行开始触发 429(频率超限)。4 路稳定,留 1-2 个 slot 给补救重试。详见 [pitfalls.md](references/pitfalls.md) 坑 2。
+anysearch `batch_search` 限制 1-5 query 并行。11 个 query 拆 5+4+2 是最经济的批次划分,总耗时 30-60 秒。
 
 ### Q8:报告里有"二次确认"提示,是不是数据不可靠?
 
@@ -665,16 +649,16 @@ weekend-city-trip/
 
 ### ❌ 不适用场景
 
-- 海外城市(请用通用 web search)
+- 海外城市(召回偏低)
 - 长期旅居 / 移民调研(超过 1 个月)
 - 单一深度主题(如只查某场演唱会票价 → 直接 WebSearch 即可)
-- 极端小众县城(博查索引可能覆盖不足)
+- 极端小众县城(索引可能覆盖不足)
 
 ### 已知限制
 
-- 博查索引覆盖不均(不同城市召回数量波动 5-15 条)
+- 不同城市召回数量波动 5-15 条
 - 长尾信息(地铁出口编号)文章偏旧(2018-2022),但出口编号基本不变
-- 视频搜索未开放,图文替代
+- 无 thumbnailUrl,报告统一纯文字版(emoji + 表格 + 粗体强调)
 - 不支持 JS 渲染(复杂 SPA 网页摘要可能不全)
 
 ---
@@ -686,17 +670,17 @@ weekend-city-trip/
 | 阶段 | 耗时 |
 |---|---|
 | Step 1-4(准备 + 写 query) | 1-2 分钟 |
-| Step 5(并行调用 3 批次) | 1-2 分钟 |
+| Step 5(并行调用 3 批次) | 30-60 秒 |
 | Step 6-7(解析 + 整合) | 3-5 分钟 |
 | Step 8(质量检查 + 补查询) | 2-5 分钟(视触发条件) |
 | Step 9(HTML 报告输出,可选) | 30 秒 |
-| Step 10(HTML 地图生成,可选) | 1-2 分钟(extract + geocode + inject) |
+| Step 10(HTML 地图生成,可选) | 1-2 分钟(agent 抽取 + geocode + inject + validate) |
 | **总计** | **7-15 分钟** |
 
 ### API 额度
 
-**博查**(调研报告):
-- 初始:11 次调用
+**anysearch**(调研报告):
+- 初始:11 次 query(5+4+2 三批次)
 - 补救:0-4 次(视触发条件)
 - **总计:11-15 次**
 
@@ -726,11 +710,11 @@ MIT License — 详见 [LICENSE](LICENSE)。
 
 ## 一句话总结
 
-**说一句话 → 11-15 次博查 API 调用 → 7-15 分钟 → 20-30 KB 图文攻略 → 覆盖吃 / 喝 / 玩 / 乐 / 行的 10 节标准报告 + 三条周末路线。**
+**说一句话 → 11-15 次 anysearch API 调用 → 7-15 分钟 → 20-30 KB 纯文字攻略 → 覆盖吃 / 喝 / 玩 / 乐 / 行的 10 节标准报告 + 三条周末路线。**
 
 让 AI 帮你把"周末去哪玩"的攻略难题,变成一句话的事。
 
 
 ## 特别感谢：
 https://linux.do 社区佬友
-https://open.bochaai.com/  博查 API 提供方
+https://anysearch.com/  anysearch API 提供方

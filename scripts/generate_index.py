@@ -29,14 +29,24 @@ def _load_dotenv():
 
 _load_dotenv()
 
-DEFAULT_DIR = os.environ.get("BOCHA_OUTPUT_DIR", "D:/fireclaw")
-REPORT_SUFFIX = "调查报告_博查版.html"
-MAP_SUFFIX = "地图_博查版.html"
+DEFAULT_DIR = os.environ.get("OUTPUT_DIR", "D:/fireclaw-travel")
+REPORT_SUFFIXES = ("调查报告_Anysearch版.html",)
+MAP_SUFFIXES = ("地图_Anysearch版.html",)
+
+
+def _strip_report_suffix(filename):
+    """按优先级剥掉报告后缀(新后缀优先)"""
+    base = filename
+    for sfx in REPORT_SUFFIXES:
+        if base.endswith(sfx):
+            base = base[: -len(sfx)]
+            break
+    return base
 
 
 def extract_city(filename):
-    """从报告文件名中提取城市名，通用策略：取开头到第一个日期/时间关键词之前"""
-    base = filename.replace(REPORT_SUFFIX, "")
+    """从报告文件名中提取城市名,通用策略:取开头到第一个日期/时间关键词之前"""
+    base = _strip_report_suffix(filename)
 
     date_patterns = [
         r'未来一个月', r'下周末', r'本周末', r'近期', r'中秋', r'国庆', r'春节',
@@ -83,16 +93,19 @@ def main():
     map_files = {}
 
     for f in os.listdir(data_dir):
-        if f.endswith(MAP_SUFFIX):
+        if any(f.endswith(sfx) for sfx in MAP_SUFFIXES):
             map_files[f] = True
 
     for f in sorted(os.listdir(data_dir)):
-        if not f.endswith(REPORT_SUFFIX):
+        if not any(f.endswith(sfx) for sfx in REPORT_SUFFIXES):
             continue
         city = extract_city(f)
 
         map_file = ''
-        for mf in map_files:
+        for mf in sorted(map_files.keys()):
+            # 优先匹配新后缀的地图文件
+            if not any(mf.endswith(sfx) for sfx in MAP_SUFFIXES):
+                continue
             if mf.startswith(city):
                 map_file = mf
                 break
@@ -188,7 +201,7 @@ def main():
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>中国城市旅游攻略 - 博查版</title>
+<title>中国城市旅游攻略 - Anysearch 版</title>
 <style>
 * {{ margin: 0; padding: 0; box-sizing: border-box; }}
 body {{
@@ -302,7 +315,7 @@ body {{
 
 <div class="no-result" id="noResult">&#x1F615; 没有找到匹配的城市</div>
 
-<div class="footer">数据来源: 博查 WebSearch API · 地图: 高德 AMAP</div>
+<div class="footer">数据来源: Anysearch WebSearch API · 地点抽取: runtime agent · 地图: 高德 AMAP</div>
 
 <script>
 function filterCities(query) {{

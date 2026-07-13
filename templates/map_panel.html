@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>{{CITY}} 周末地图 · 博查调研</title>
+<title>{{CITY}} 周末地图 · anysearch 调研</title>
 <script>
   // 高德安全密钥(2021-12-02 后申请的 JS API Key 必须配置)
   // inject.py 从环境变量 AMAP_SECURITY 注入
@@ -297,7 +297,7 @@
 <div class="app">
   <header class="topbar">
     <h1>🗺️ {{CITY}} 周末地点地图</h1>
-    <div class="meta">{{DATE_RANGE}} · {{TOTAL}} 个地点 · 博查调研</div>
+    <div class="meta">{{DATE_RANGE}} · {{TOTAL}} 个地点 · Anysearch 调研</div>
   </header>
 
   <aside class="sidebar">
@@ -374,7 +374,7 @@ function init() {
   const ok = TRIP_DATA.places.filter(p => p.lat && p.lng && !isNaN(p.lat) && !isNaN(p.lng)).length;
   const total = TRIP_DATA.places.length;
   const meta = document.querySelector("header.topbar .meta");
-  if (meta) meta.textContent = `${TRIP_DATA.date_range} · ${ok}/${total} 已定位 · 博查调研`;
+  if (meta) meta.textContent = `${TRIP_DATA.date_range} · ${ok}/${total} 已定位 · anysearch 调研`;
 
   renderMarkers();
   renderPills();

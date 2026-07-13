@@ -7,8 +7,8 @@ inject.py — 把 geo.json 注入 map_panel.html 模板,生成最终地图 HTML�
   python inject.py <geo.json> <output.html> <城市> [日期范围]
 
 示例:
-  python inject.py "D:/fireclaw/杭州7月4-5日调查报告_博查版.places.geo.json" \
-                   "D:/fireclaw/杭州7月4-5日地图_博查版.html" \
+  python inject.py "D:/fireclaw-travel/杭州7月4-5日调查报告_Anysearch版.places.geo.json" \
+                   "D:/fireclaw-travel/杭州7月4-5日地图_Anysearch版.html" \
                    杭州 "2026/7/4-5"
 
 环境变量(必填):

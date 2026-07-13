@@ -1,19 +1,24 @@
 #!/bin/bash
 # ============================================================
-# build_map.sh — 一键地图生成管线
+# build_map.sh — 一键地图生成管线(Step 2-4)
 # 用法:
-#   bash build_map.sh <城市> <日期范围> -m <markdown.md> [-o <output.html>]
+#   bash build_map.sh <城市> <日期范围> -m <markdown.md> [-p <places.json>] [-o <output.html>]
 #
 # 示例:
 #   bash build_map.sh 金华 "2026年7月(未来一个月)" \
-#     -m "D:/fireclaw/金华未来一个月调查报告_博查版.md" \
-#     -o "D:/fireclaw/金华地图_博查版.html"
+#     -m "D:/fireclaw-travel/金华未来一个月调查报告_Anysearch版.md" \
+#     -p "D:/fireclaw-travel/金华未来一个月调查报告_Anysearch版.places.json" \
+#     -o "D:/fireclaw-travel/金华地图_Anysearch版.html"
+#
+# 注意:Step 1(agent 抽取地点)由 runtime agent 手动完成,不在本脚本范围。
+#       本脚本接收现成的 places.json,执行 Step 2-4。
 #
 # 环境变量(必需):
 #   AMAP_KEY      高德 Web 服务 API Key (用于 geocode.py)
 #   AMAP_JS_KEY   高德 Web 端 JS API Key (用于 inject.py)
 #   AMAP_SECURITY 高德安全密钥 (用于 inject.py)
-#   BOCHA_API_KEY 博查 API Key (用于 clean_geojson.py LLM 过滤)
+# 可选:
+#   OUTPUT_DIR   报告/地图输出目录(默认 D:/fireclaw-travel)
 # ============================================================
 set -euo pipefail
 
@@ -29,7 +34,6 @@ _load_dotenv() {
         key="$(echo "$key" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
         val="$(echo "$val" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//;s/^"//;s/"$//;s/^'\''//;s/'\''$//')"
         [[ -z "$key" || "$key" == \#* ]] && continue
-        # 不覆盖已设置的环境变量
         if [[ -z "${!key:-}" ]]; then
           export "$key=$val"
         fi
@@ -39,16 +43,18 @@ _load_dotenv() {
 }
 _load_dotenv
 
-OUTPUT_DIR="${OUTPUT_DIR:-D:/fireclaw}"
+OUTPUT_DIR="${OUTPUT_DIR:-D:/fireclaw-travel}"
 
 CITY=""
 DATE_RANGE=""
 MD_FILE=""
+PLACES_FILE=""
 OUT_FILE=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     -m|--markdown) MD_FILE="$2"; shift 2 ;;
+    -p|--places)   PLACES_FILE="$2"; shift 2 ;;
     -o|--output)   OUT_FILE="$2"; shift 2 ;;
     *)
       if [[ -z "$CITY" ]]; then CITY="$1"
@@ -60,14 +66,13 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ -z "$CITY" ]]; then
-  echo "❌ 用法: bash build_map.sh <城市> <日期范围> -m <markdown.md> [-o <output.html>]"
+  echo "❌ 用法: bash build_map.sh <城市> <日期范围> -m <markdown.md> -p <places.json> [-o <output.html>]"
   exit 1
 fi
 
-# 自动推断文件路径
+# 自动推断 Markdown 路径(如未指定)
 if [[ -z "$MD_FILE" ]]; then
-  # 自动搜索城市对应的 .md 文件
-  MD_FILE=$(ls "$OUTPUT_DIR"/*${CITY}*调查报告_博查版.md 2>/dev/null | head -1 || true)
+  MD_FILE=$(ls "$OUTPUT_DIR"/*${CITY}*调查报告_Anysearch版.md 2>/dev/null | head -1 || true)
   if [[ -z "$MD_FILE" ]]; then
     echo "❌ 未找到 ${CITY} 的 Markdown 报告文件,请用 -m 指定"
     exit 1
@@ -79,35 +84,36 @@ if [[ ! -f "$MD_FILE" ]]; then
   exit 1
 fi
 
-BASE="${MD_FILE%.md}"
-PLACES_JSON="${BASE}.places.json"
-GEO_JSON="${BASE}.places.geo.json"
+# 自动推断 places.json 路径(Step 1 由 agent 已生成)
+if [[ -z "$PLACES_FILE" ]]; then
+  BASE="${MD_FILE%.md}"
+  PLACES_FILE="${BASE}.places.json"
+fi
+
+if [[ ! -f "$PLACES_FILE" ]]; then
+  echo "❌ places.json 不存在: $PLACES_FILE"
+  echo "   Step 1 (agent 抽取地点) 尚未完成。请先由 runtime agent 读 Markdown 生成 places.json。"
+  exit 1
+fi
+
+GEO_JSON="${PLACES_FILE%.json}.geo.json"
 
 if [[ -z "$OUT_FILE" ]]; then
-  OUT_FILE="${OUTPUT_DIR}/${CITY}地图_博查版.html"
+  OUT_FILE="${OUTPUT_DIR}/${CITY}地图_Anysearch版.html"
 fi
 
 echo "=============================================="
-echo "  🏗️  地图生成管线: $CITY"
+echo "  🏗️  地图生成管线: $CITY  (Step 2-4)"
 echo "  📄  Markdown: $MD_FILE"
+echo "  📍  places:   $PLACES_FILE"
 echo "  🗺️  输出地图: $OUT_FILE"
 echo "  📅  日期范围: ${DATE_RANGE:-未指定}"
 echo "=============================================="
 
-# ---- Step 1: extract_places.py ----
-echo ""
-echo "【Step 1/5】抽取地点..."
-if [[ -f "$PLACES_JSON" ]]; then
-  echo "  ⏭️  跳过: $PLACES_JSON 已存在"
-else
-  python "$SCRIPTS_DIR/extract_places.py" "$MD_FILE"
-fi
-
 # ---- Step 2: geocode.py ----
 echo ""
-echo "【Step 2/5】地理编码..."
+echo "【Step 2/4】地理编码..."
 if [[ -f "$GEO_JSON" ]]; then
-  # 检查是否所有地点都已编码
   ALL_OK=$(python -c "
 import json
 with open('$GEO_JSON', encoding='utf-8') as f:
@@ -119,45 +125,30 @@ print('all' if ok == len(data) else f'{ok}/{len(data)}')
     echo "  ⏭️  跳过: $GEO_JSON 已全部编码"
   else
     echo "  🔄  部分未编码 ($ALL_OK),重新执行..."
-    python "$SCRIPTS_DIR/geocode.py" "$PLACES_JSON" "$CITY"
+    python "$SCRIPTS_DIR/geocode.py" "$PLACES_FILE" "$CITY"
   fi
 else
-  python "$SCRIPTS_DIR/geocode.py" "$PLACES_JSON" "$CITY"
+  python "$SCRIPTS_DIR/geocode.py" "$PLACES_FILE" "$CITY"
 fi
 
-# ---- Step 3: clean_geojson.py (仅对当前文件) ----
+# ---- Step 3: inject.py ----
 echo ""
-echo "【Step 3/5】清理地点..."
-python -c "
-import sys, json
-sys.path.insert(0, '$SCRIPTS_DIR')
-from clean_geojson import clean_geo
-with open('$GEO_JSON', encoding='utf-8') as f:
-    data = json.load(f)
-cleaned = clean_geo('$GEO_JSON')
-with open('$GEO_JSON', 'w', encoding='utf-8') as f:
-    json.dump(cleaned, f, ensure_ascii=False, indent=2)
-print(f'  ✅ 清理完成: {len(data)}→{len(cleaned)}')
-"
+echo "【Step 3/4】生成地图 HTML..."
 
-# ---- Step 4: inject.py ----
-echo ""
-echo "【Step 4/5】生成地图 HTML..."
-
-# 清理旧地图文件(避免重复)
-OLD_MAPS=$(ls "$OUTPUT_DIR"/*${CITY}*地图_博查版.html 2>/dev/null || true)
+# 清理旧地图文件,避免重复
+OLD_MAPS=$(ls "$OUTPUT_DIR"/*${CITY}*地图_Anysearch版.html 2>/dev/null || true)
 for old in $OLD_MAPS; do
   if [[ "$old" != "$OUT_FILE" ]]; then
     rm -f "$old"
-    echo "  🗑️  清理旧地图: $old"
+    echo "  🗑️ 清理旧地图: $old"
   fi
 done
 
 python "$SCRIPTS_DIR/inject.py" "$GEO_JSON" "$OUT_FILE" "$CITY" "$DATE_RANGE"
 
-# ---- Step 5: validate_map.py ----
+# ---- Step 4: validate_map.py ----
 echo ""
-echo "【Step 5/5】验证地图..."
+echo "【Step 4/4】验证地图..."
 VALIDATION_OUTPUT=$(python "$SCRIPTS_DIR/validate_map.py" "$OUT_FILE" 2>&1) || true
 echo "$VALIDATION_OUTPUT"
 

@@ -4,7 +4,7 @@
 validate_map.py — 验证 inject.py 生成的地图 HTML 质量
 
 用法:
-  python validate_map.py "D:/fireclaw/金华地图_博查版.html" [--verbose]
+  python validate_map.py "D:/fireclaw-travel/金华地图_Anysearch版.html" [--verbose]
 
 检查:
   1. 中心坐标不是北京回退
@@ -161,7 +161,7 @@ def main():
 
     path = sys.argv[1]
     if os.path.isdir(path):
-        htmls = sorted([f for f in os.listdir(path) if f.endswith("地图_博查版.html")])
+        htmls = sorted([f for f in os.listdir(path) if f.endswith("地图_Anysearch版.html")])
         if not htmls:
             print(f"在 {path} 下未找到地图文件")
             sys.exit(1)
