@@ -35,3 +35,7 @@ Thumbs.db
 *.places.geo.json
 # 调研工作目录(运行时产出)
 anysearch_*/
+
+# 例外:保留 example/ 示例文件(供用户参考样本)
+!example/
+!example/**
