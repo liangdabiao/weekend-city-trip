@@ -3,6 +3,7 @@
 > 一个让 AI 帮你 5 分钟深度调研任意中国城市周末玩法的 Claude Code/Codex Skill。
 > 基于 **anysearch WebSearch API**(JSON-RPC 2.0),输出图文并茂、可执行的 Markdown / HTML 攻略。
 
+https://weekend-city-trip-agent.liangdabiao.com/
 ---
 
 ## 目录
