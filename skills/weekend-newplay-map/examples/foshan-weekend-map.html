@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>佛山周末新玩法地图 · 12/26–12/27</title>
+<script>
+  window._TMapSecurityConfig = {
+    serviceHost: 'http://127.0.0.1:__WB_HTTP_PORT__/_TMapService/_wbt/__WB_TMAP_SECRET__',
+  };
+</script>
+<script src="https://map.qq.com/api/gljs?v=1.exp"></script>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; color: #1f2328; background: #f6f4ef; }
+  #app { display: flex; height: 100vh; width: 100%; }
+  #side { width: 396px; flex: 0 0 396px; height: 100vh; overflow-y: auto; background: #fbfaf7; border-right: 1px solid #e6e1d7; padding: 22px 20px 32px; }
+  #map { flex: 1; height: 100vh; min-width: 0; }
+  .kicker { font-size: 11px; letter-spacing: .18em; color: #a06a45; font-weight: 700; text-transform: uppercase; }
+  h1 { font-size: 23px; line-height: 1.28; margin: 6px 0 6px; letter-spacing: -.02em; }
+  .sub { font-size: 12px; color: #6b6f76; margin: 0 0 16px; line-height: 1.6; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 16px; }
+  .tab { flex: 1; border: 1px solid #e0dad0; background: #fff; color: #5b6068; border-radius: 9px; padding: 8px 6px; font-size: 12px; font-weight: 600; cursor: pointer; transition: .15s; }
+  .tab.active { background: #23303a; border-color: #23303a; color: #fff; }
+  .route { margin-bottom: 20px; border: 1px solid #e8e2d8; border-radius: 13px; background: #fff; overflow: hidden; }
+  .route-head { padding: 12px 14px; border-bottom: 1px solid #f0ebe3; display: flex; align-items: center; gap: 9px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 10px; }
+  .route-title { font-size: 14px; font-weight: 700; flex: 1; }
+  .route-meta { font-size: 11px; color: #8a8f97; }
+  .stop { display: flex; gap: 11px; padding: 10px 14px; cursor: pointer; border-bottom: 1px solid #f6f3ee; transition: .12s; }
+  .stop:last-child { border-bottom: none; }
+  .stop:hover, .stop.sel { background: #f7f3ec; }
+  .num { width: 22px; height: 22px; flex: 0 0 22px; border-radius: 50%; color: #fff; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+  .stop-body { flex: 1; min-width: 0; }
+  .stop-top { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+  .time { font-size: 11px; font-weight: 700; color: #a06a45; font-variant-numeric: tabular-nums; }
+  .name { font-size: 13px; font-weight: 700; }
+  .badge { font-size: 10px; padding: 1px 6px; border-radius: 20px; background: #fdece7; color: #c4482d; font-weight: 700; }
+  .badge.new { background: #e8f3ee; color: #1f7a56; }
+  .desc { font-size: 11.5px; color: #6b6f76; line-height: 1.55; margin-top: 3px; }
+  .addr { font-size: 10.5px; color: #9aa0a8; margin-top: 3px; }
+  .note { font-size: 11px; color: #6b6f76; background: #f3efe7; border-radius: 9px; padding: 10px 12px; line-height: 1.6; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 12px 0 16px; font-size: 11px; color: #5b6068; }
+  .legend span { display: flex; align-items: center; gap: 5px; }
+  .legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .foot { font-size: 10.5px; color: #9aa0a8; margin-top: 14px; line-height: 1.6; }
+  .iw { font-family: inherit; max-width: 230px; }
+  .iw b { display: block; font-size: 13px; margin-bottom: 4px; color: #1f2328; }
+  .iw span { display: block; font-size: 11px; color: #5b6068; line-height: 1.5; }
+  .iw em { display: block; font-style: normal; font-size: 10px; color: #a06a45; margin-top: 5px; }
+  @media (max-width: 820px) {
+    #app { flex-direction: column; }
+    #side { width: 100%; flex: 0 0 auto; height: 46vh; }
+    #map { height: 54vh; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <div class="kicker">FOSHAN · WEEKEND LAB</div>
+    <h1>佛山周末新玩法地图</h1>
+    <p class="sub">12/26 周六 – 12/27 周日 · 只收录新开活动、首展与新玩法，不重复常规景区。晴，5–14℃，注意保暖。</p>
+
+    <div class="tabs">
+      <button class="tab active" data-day="all">全部路线</button>
+      <button class="tab" data-day="d1">今天 12/26</button>
+      <button class="tab" data-day="d2">明天 12/27</button>
+    </div>
+
+    <div class="legend">
+      <span><i style="background:#d95f3a"></i>今天·禅城当代展×剧场</span>
+      <span><i style="background:#1b8a6b"></i>明天·顺德香云纱</span>
+      <span><i style="background:#6d5bd0"></i>明天·禅城艺术备选</span>
+      <span><i style="background:#c0392b"></i>平行单点评注</span>
+    </div>
+
+    <div id="routes"></div>
+
+    <div class="note">点击左侧任意点位或地图编号标记，可定位并查看时间/门票详情。坐标为 GCJ-02；演出与飘雪场次可能调整，出发前核对官方公告。</div>
+    <div class="foot">数据来源：元宝搜索（腾讯元宝 WSA）· 禅城发布 / 顺德发布 / 佛山本地宝 / 优顺德 · 底图：腾讯地图</div>
+  </aside>
+  <div id="map"></div>
+</div>
+
+<script>
+const ROUTES = [
+  {
+    id: 'r1', day: 'd1', color: '#d95f3a',
+    title: '今天 · 禅城当代展 × 荒诞喜剧',
+    meta: '14:30 起',
+    stops: [
+      { n: 1, time: '14:30', name: '「不在现场」双个展', badge: '', desc: '陈文蔚 + 朱高灿月，垂虹小区 ART ON SPACE 安空间，至 1/7', addr: '禅城区垂虹小区33栋101室', lat: 23.0202, lng: 113.1129 },
+      { n: 2, time: '15:30', name: '阿木热「出走佛山」番外展', badge: '明天最后一天', desc: '内蒙游牧艺术商店+展览，11:00–18:00', addr: '禅城区石路巷 Salu 青年社区（普君北路E口直行100m）', lat: 23.028299, lng: 113.119988 },
+      { n: 3, time: '16:30', name: '万象天地「神秘碳水」华南首展', badge: '今天最后一天', desc: '「神秘碳水」全国巡展华南首展 + 天意里岁末 LIVE / 暴雪预警', addr: '禅城区季华六路14号', lat: 23.010641, lng: 113.130808 },
+      { n: 4, time: '19:30', name: '《大侠吕留良》黑色荒诞喜剧', badge: '', desc: '佛山大剧院小剧场；明午 14:30 还有一场', addr: '顺德区乐从镇华康道1号坊塔内', lat: 22.968953, lng: 113.115754 }
+    ]
+  },
+  {
+    id: 'r2', day: 'd2', color: '#1b8a6b',
+    title: '明天 · 顺德首届香云纱时尚艺术周',
+    meta: '9:30 开市',
+    stops: [
+      { n: 1, time: '10:30', name: '晒莨场导览', badge: '首届', desc: '浸莨/铺晒/卷收全流程；每场限30人，另有16:00场。园区免费', addr: '顺德区伦教街道香云纱国际时尚产业园', lat: 22.874653, lng: 113.271105 },
+      { n: 2, time: '14:00', name: '手作长桌 · 38/68元', badge: '', desc: '香囊、宋锦布贴画、漆扇、扎染，成品带走；凑够人即开场', addr: '同上（产业园体验区）', lat: 22.874653, lng: 113.271105 },
+      { n: 3, time: '17:00', name: '顺德万象汇整点飘雪', badge: '', desc: '周末 17:00–22:00 整点飘雪，8米许愿树，免费进场', addr: '顺德区大良街道驹荣北路3号', lat: 22.833035, lng: 113.278814 },
+      { n: 4, time: '19:00', name: '顺德美食文化周夜场', badge: '', desc: '水舞台19/20/21点飘雪、飞天龙凤无人机秀、鱼灯巡游、现代舞《重组四季》', addr: '顺德区大良街道欢乐大道1号 欢乐海岸PLUS', lat: 22.818736, lng: 113.303774 }
+    ]
+  },
+  {
+    id: 'r3', day: 'd2', color: '#6d5bd0',
+    title: '明天 · 禅城艺术空间备选线',
+    meta: '不想跨区',
+    stops: [
+      { n: 1, time: '10:30', name: 'T2M 贰场双展', badge: '', desc: 'F1「材驿」可持续品牌集合展 + F2「剩余影像」装置展', addr: '禅城区张槎街道海口大道20号', lat: 23.018679, lng: 113.072283 },
+      { n: 2, time: '13:30', name: 'INTERNI 30周年大师手绘展', badge: '需预约', desc: '百余幅全球设计大师手绘，梁建国总策展，三层展区', addr: '禅城区简一炻美术馆（简一集团总部1–3楼）', lat: 23.010508, lng: 113.066001 },
+      { n: 3, time: '16:00', name: '「域·界」国际陶塑展', badge: '', desc: '第十四届「石湾杯」青年陶塑与建陶艺术国际展，100组作品', addr: '禅城区美陶湾·星光荟美术馆', lat: 23.002743, lng: 113.091483 },
+      { n: 4, time: '19:30', name: '「诗乐三千年」古诗词音乐会', badge: '', desc: '19:30–21:30，佛山市文化馆一楼中庭', addr: '顺德区乐从镇华康道15号', lat: 22.9606, lng: 113.1163 }
+    ]
+  },
+  {
+    id: 'r4', day: 'd1', color: '#c0392b',
+    title: '今天 · 平行单点（按兴趣择一）',
+    meta: '限定',
+    stops: [
+      { n: 1, time: '13:00起', name: '银河左岸音乐节', badge: '今天', desc: '杨千嬅、陈粒领衔，199/299/398元，实名站席；2号线湖涌站转免费接驳', addr: '禅城区南庄镇禅港西路 佛山大草地音乐秀场', lat: 23.018584, lng: 112.99338 },
+      { n: 2, time: '10:00起', name: '黔东南民艺展销展演', badge: '今天最后一天', desc: '苗绣、银饰、蜡染、竹编，免费；欢乐海岸PLUS顺峰街', addr: '顺德区欢乐海岸PLUS顺峰街', lat: 22.818736, lng: 113.303774 },
+      { n: 3, time: '至12/29', name: '「八仙渡海·触变之法」艺术展', badge: '周日闭馆', desc: '升平蚝宅社区里的社区艺术现场，仅今天可看', addr: '顺德区大良街道升平社区名扬里4号', lat: 22.829764, lng: 113.257155 },
+      { n: 4, time: '15:00', name: '中西文明互鉴讲座', badge: '今天', desc: '从克拉克瓷与郎世宁看中西文明互鉴，市图书馆主馆一楼报告厅', addr: '顺德区乐从镇华康道11号 佛山市图书馆', lat: 22.963524, lng: 113.116422 }
+    ]
+  }
+];
+
+const map = new TMap.Map('map', {
+  zoom: 11.4,
+  center: new TMap.LatLng(22.945, 113.145),
+  pitch: 0,
+  rotation: 0
+});
+
+function pinSvg(color, num) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="46" viewBox="0 0 36 46">
+    <path d="M18 1C9.7 1 3 7.7 3 16c0 10.6 15 28 15 28s15-17.4 15-28C33 7.7 26.3 1 18 1z" fill="${color}" stroke="#fff" stroke-width="2.2"/>
+    <circle cx="18" cy="16" r="10.5" fill="#fff" opacity=".95"/>
+    <text x="18" y="20.5" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="${color}">${num}</text>
+  </svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+const allStops = [];
+const styles = {};
+ROUTES.forEach(r => {
+  r.stops.forEach(s => {
+    const key = r.id + '_' + s.n;
+    allStops.push({ ...s, routeId: r.id, color: r.color, key });
+    styles[key] = new TMap.MarkerStyle({
+      width: 36, height: 46, anchor: { x: 18, y: 45 }, src: pinSvg(r.color, s.n)
+    });
+  });
+});
+
+const markerLayer = new TMap.MultiMarker({
+  map,
+  styles,
+  geometries: allStops.map(s => ({
+    id: s.key, styleId: s.key, position: new TMap.LatLng(s.lat, s.lng), properties: { key: s.key }
+  }))
+});
+
+const lineStyles = {};
+const lineGeometries = [];
+ROUTES.forEach(r => {
+  if (r.id === 'r4') return;
+  lineStyles[r.id] = new TMap.PolylineStyle({
+    color: r.color, width: 5, borderWidth: 2, borderColor: '#ffffff', lineCap: 'round'
+  });
+  const dedup = [];
+  r.stops.forEach(s => {
+    if (!dedup.some(p => Math.abs(p.lat - s.lat) < 0.0001 && Math.abs(p.lng - s.lng) < 0.0001)) {
+      dedup.push(new TMap.LatLng(s.lat, s.lng));
+    }
+  });
+  lineGeometries.push({ id: r.id, styleId: r.id, paths: dedup });
+});
+const lineLayer = new TMap.MultiPolyline({ map, styles: lineStyles, geometries: lineGeometries });
+
+const infoWindow = new TMap.InfoWindow({
+  map,
+  position: new TMap.LatLng(22.945, 113.145),
+  offset: { x: 0, y: -44 },
+  content: ''
+});
+infoWindow.close();
+
+let activeDay = 'all';
+function focusStop(key) {
+  const s = allStops.find(x => x.key === key);
+  if (!s) return;
+  map.easeTo({ center: new TMap.LatLng(s.lat, s.lng), zoom: 15 }, { duration: 550 });
+  const badge = s.badge ? ` · ${s.badge}` : '';
+  infoWindow.setPosition(new TMap.LatLng(s.lat, s.lng));
+  infoWindow.setContent(`<div class="iw"><b>${s.time}　${s.name}</b><span>${s.desc}</span><em>${s.addr}${badge}</em></div>`);
+  infoWindow.open();
+  document.querySelectorAll('.stop').forEach(el => el.classList.toggle('sel', el.dataset.key === key));
+}
+
+markerLayer.on('click', evt => {
+  if (evt.geometry && evt.geometry.properties) focusStop(evt.geometry.properties.key);
+});
+
+function render() {
+  const box = document.getElementById('routes');
+  box.innerHTML = '';
+  const routes = ROUTES.filter(r => activeDay === 'all' || r.day === activeDay);
+  routes.forEach(r => {
+    const card = document.createElement('div');
+    card.className = 'route';
+    let html = `<div class="route-head"><span class="dot" style="background:${r.color}"></span><span class="route-title">${r.title}</span><span class="route-meta">${r.meta}</span></div>`;
+    r.stops.forEach(s => {
+      const key = r.id + '_' + s.n;
+      html += `<div class="stop" data-key="${key}">
+        <span class="num" style="background:${r.color}">${s.n}</span>
+        <div class="stop-body">
+          <div class="stop-top"><span class="time">${s.time}</span><span class="name">${s.name}</span>${s.badge ? `<span class="badge ${s.badge.includes('首') ? 'new' : ''}">${s.badge}</span>` : ''}</div>
+          <div class="desc">${s.desc}</div>
+          <div class="addr">${s.addr}</div>
+        </div></div>`;
+    });
+    card.innerHTML = html;
+    box.appendChild(card);
+  });
+  box.querySelectorAll('.stop').forEach(el => el.addEventListener('click', () => focusStop(el.dataset.key)));
+
+  const shown = new Set(allStops.filter(s => routes.some(r => r.id === s.routeId)).map(s => s.key));
+  markerLayer.setGeometries(allStops.filter(s => shown.has(s.key)).map(s => ({
+    id: s.key, styleId: s.key, position: new TMap.LatLng(s.lat, s.lng), properties: { key: s.key }
+  })));
+  lineLayer.setGeometries(lineGeometries.filter(g => routes.some(r => r.id === g.id)));
+  infoWindow.close();
+
+  const fit = allStops.filter(s => shown.has(s.key));
+  if (fit.length) {
+    let minLat = 90, maxLat = -90, minLng = 180, maxLng = -180;
+    fit.forEach(s => { minLat = Math.min(minLat, s.lat); maxLat = Math.max(maxLat, s.lat); minLng = Math.min(minLng, s.lng); maxLng = Math.max(maxLng, s.lng); });
+    map.easeTo({ center: new TMap.LatLng((minLat + maxLat) / 2, (minLng + maxLng) / 2), zoom: activeDay === 'all' ? 10.7 : 11.6 }, { duration: 500 });
+  }
+}
+
+document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  activeDay = btn.dataset.day;
+  render();
+}));
+
+render();
+</script>
+</body>
+</html>

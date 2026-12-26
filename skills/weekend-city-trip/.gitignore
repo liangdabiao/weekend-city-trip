@@ -1,0 +1,41 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+
+.env
+.venv/
+venv/
+env/
+
+.DS_Store
+Thumbs.db
+
+*.log
+*.tmp
+*.swp
+*.swo
+*~
+
+.vscode/
+.idea/
+*.iml
+
+# 生成的报告/地图(anysearch 产出)
+*Anysearch版.md
+*Anysearch版.html
+*.places.json
+*.places.geo.json
+# 调研工作目录(运行时产出)
+anysearch_*/
+
+# 例外:保留 example/ 示例文件(供用户参考样本)
+!example/
+!example/**
